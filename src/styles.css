@@ -27,7 +27,12 @@ body {
 
 button,
 a {
-  font: inherit;
+  font-size: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
 }
 
 .app {
@@ -110,7 +115,7 @@ a {
   margin: 0;
   max-width: 100%;
   color: var(--title);
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: clamp(34px, calc((100vw - 2 * var(--pad-x)) / 11.15), 132px);
   font-weight: 400;
   font-style: normal;
@@ -128,8 +133,13 @@ a {
   padding: 0;
   border: 0;
   background: none;
+  appearance: none;
   text-align: center;
   cursor: pointer;
+  font-family: Impact, Haettenschweiler, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-synthesis: none;
 }
 
 .title-button:focus-visible {
@@ -197,7 +207,7 @@ a {
 .table-date {
   margin: 0;
   color: var(--date);
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: clamp(18px, 2.15vw, 32px);
   font-weight: 400;
   letter-spacing: 0.045em;
@@ -458,7 +468,7 @@ a {
 
 .archive-back {
   justify-self: start;
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: 22px;
   letter-spacing: 0.04em;
 }
@@ -466,7 +476,7 @@ a {
 .archive-chant {
   margin: 0;
   color: #d8ff00;
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: clamp(28px, 4.4vw, 68px);
   font-weight: 400;
   line-height: 0.9;
@@ -634,7 +644,7 @@ a {
 
 .archive-stat strong {
   color: #d8ff00;
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: 40px;
   font-weight: 400;
   line-height: 0.85;
@@ -715,7 +725,7 @@ a {
   border: 0;
   background: none;
   color: #d8ff00;
-  font-family: Impact, Haettenschweiler, "Arial Narrow", sans-serif;
+  font-family: Impact, Haettenschweiler, sans-serif;
   font-size: 22px;
   letter-spacing: 0.04em;
   cursor: pointer;
