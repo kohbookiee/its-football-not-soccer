@@ -24,6 +24,7 @@ const SLOGANS = [
 ]
 
 const LOOP = 4
+const SPEEDS = [68, 150, 90, 172, 76, 136, 104, 158, 82, 122]
 
 export default function Intro() {
   const rootRef = useRef(null)
@@ -33,9 +34,11 @@ export default function Intro() {
     if (!root) return undefined
     const tracks = [...root.querySelectorAll(".slogan-track")]
     function pace() {
-      tracks.forEach((track) => {
+      tracks.forEach((track, index) => {
         const distance = track.scrollWidth / 2
-        track.style.animationDuration = `${Math.max(14, distance / 120)}s`
+        const speed = SPEEDS[index] ?? 110
+        const next = `${Math.max(12, distance / speed).toFixed(2)}s`
+        if (track.style.animationDuration !== next) track.style.animationDuration = next
       })
     }
     pace()
