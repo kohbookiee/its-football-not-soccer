@@ -95,7 +95,7 @@ export default function ArchiveHud({
     <div className="archive-frame">
       <div className="archive-top">
         <button type="button" className="archive-back" onClick={onBack}>
-          TABLE
+          REEL
         </button>
         {archive?.chant ? <p className="archive-chant">{archive.chant}</p> : <span />}
         <p className="archive-club">{club?.name}</p>

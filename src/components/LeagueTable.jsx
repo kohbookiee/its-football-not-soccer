@@ -12,7 +12,7 @@ function formatGd(value) {
   return String(value)
 }
 
-export default function LeagueTable({ season, selectedClubId, onSelectClub }) {
+export default function LeagueTable({ season, onOpenReel }) {
   const rows = season.table
 
   return (
@@ -23,6 +23,9 @@ export default function LeagueTable({ season, selectedClubId, onSelectClub }) {
           {season.complete ? "FINAL TABLE" : "LATEST TABLE"} · {season.label}
         </a>
       </p>
+      <button type="button" className="table-stay" onClick={onOpenReel}>
+        WHO STAYED UP
+      </button>
       {rows ? (
         <div className="table-scroll" key={season.id}>
           <div className="board-head" aria-hidden="true">
@@ -33,28 +36,19 @@ export default function LeagueTable({ season, selectedClubId, onSelectClub }) {
             ))}
           </div>
           <ol className="board">
-            {rows.map((row) => {
-              const selected = row.clubId === selectedClubId
-              return (
-                <li key={row.clubId}>
-                  <button
-                    type="button"
-                    className={selected ? "is-selected" : undefined}
-                    aria-pressed={selected}
-                    aria-label={`Open the ${row.club} archive, ${row.pos}, ${row.pts} points`}
-                    onClick={() => onSelectClub(row)}
-                  >
-                    <span className="pos">{row.pos}</span>
-                    <span className="club">{row.club}</span>
-                    {COLUMNS.map(([key]) => (
-                      <span key={key} className={key === "pts" ? "stat pts" : "stat"}>
-                        {key === "gd" ? formatGd(row[key]) : row[key]}
-                      </span>
-                    ))}
-                  </button>
-                </li>
-              )
-            })}
+            {rows.map((row) => (
+              <li key={row.clubId}>
+                <div className="board-row">
+                  <span className="pos">{row.pos}</span>
+                  <span className="club">{row.club}</span>
+                  {COLUMNS.map(([key]) => (
+                    <span key={key} className={key === "pts" ? "stat pts" : "stat"}>
+                      {key === "gd" ? formatGd(row[key]) : row[key]}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
           </ol>
         </div>
       ) : (

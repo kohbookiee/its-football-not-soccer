@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react"
 import Intro from "./components/Intro"
 import LeagueTable from "./components/LeagueTable"
+import SurvivorReel from "./components/SurvivorReel"
 import Timeline from "./components/Timeline"
 import { clubHistory, getArchive } from "./data/archive"
 import { YEAR_END, YEAR_START, getClub, seasonForYear } from "./data/seasons"
+import { standingFor } from "./data/survivors"
 import ClubTerrace from "./three/ClubTerrace"
 
 const THEME_BACKGROUND = {
@@ -22,12 +24,12 @@ function tableTheme(startYear) {
 export default function App() {
   const [engaged, setEngaged] = useState(false)
   const [year, setYear] = useState(YEAR_START)
-  const [selection, setSelection] = useState(null)
+  const [reelOpen, setReelOpen] = useState(false)
+  const [reelHeld, setReelHeld] = useState(false)
+  const [reelClubId, setReelClubId] = useState(null)
   const [archiveClubId, setArchiveClubId] = useState(null)
 
   const season = seasonForYear(year)
-  const selectedClubId =
-    selection && selection.seasonId === season.id ? selection.clubId : null
 
   function scrub(nextYear) {
     setEngaged(true)
@@ -44,8 +46,8 @@ export default function App() {
     if (next < YEAR_START) {
       setEngaged(false)
       setYear(YEAR_START)
-      setSelection(null)
       setArchiveClubId(null)
+      setReelOpen(false)
       return
     }
     setYear(Math.min(YEAR_END, next))
@@ -54,13 +56,25 @@ export default function App() {
   function returnToIntro() {
     setEngaged(false)
     setYear(YEAR_START)
-    setSelection(null)
     setArchiveClubId(null)
+    setReelOpen(false)
+    setReelHeld(false)
   }
 
-  function selectClub(row) {
-    setSelection({ seasonId: season.id, clubId: row.clubId })
-    setArchiveClubId(row.clubId)
+  function openReel() {
+    setReelHeld(false)
+    setReelOpen(true)
+  }
+
+  function closeReel() {
+    setReelOpen(false)
+    setReelHeld(false)
+  }
+
+  function openSpace(clubId) {
+    setReelClubId(clubId)
+    setReelHeld(true)
+    setArchiveClubId(clubId)
   }
 
   function closeArchive() {
@@ -68,14 +82,17 @@ export default function App() {
   }
 
   const inArchive = Boolean(archiveClubId)
-  const view = inArchive ? "archive" : engaged ? "table" : "intro"
+  const inReel = reelOpen && !inArchive
+  const bare = inArchive || inReel
+  const view = inArchive ? "archive" : inReel ? "reel" : engaged ? "table" : "intro"
   const theme = tableTheme(season.startYear)
+  const standing = archiveClubId ? standingFor(archiveClubId, season) : null
 
   useEffect(() => {
-    const color = inArchive ? "#07080b" : !engaged ? "#cbff00" : THEME_BACKGROUND[theme]
+    const color = inArchive ? "#07080b" : inReel ? "#240805" : !engaged ? "#cbff00" : THEME_BACKGROUND[theme]
     document.documentElement.style.background = color
     document.body.style.background = color
-  }, [engaged, inArchive, theme])
+  }, [engaged, inArchive, inReel, theme])
 
   return (
     <div
@@ -84,7 +101,7 @@ export default function App() {
       data-theme={engaged ? theme : "intro"}
       data-season={engaged ? season.id : "intro"}
     >
-      {!inArchive && (
+      {!bare && (
         <header className="top">
           {engaged ? (
             <button type="button" className="title title-button" onClick={returnToIntro}>
@@ -95,28 +112,30 @@ export default function App() {
           )}
         </header>
       )}
-      <main className={inArchive ? "stage stage-archive" : "stage"} key={view}>
+      <main className={bare ? "stage stage-archive" : "stage"} key={view}>
         {inArchive ? (
           <ClubTerrace
             key={archiveClubId}
             club={getClub(archiveClubId)}
             archive={getArchive(archiveClubId)}
             history={clubHistory(archiveClubId)}
-            seasonRow={season.table?.find((row) => row.clubId === archiveClubId) ?? null}
-            seasonLabel={season.label}
+            seasonRow={standing?.row ?? null}
+            seasonLabel={standing?.label ?? season.label}
             onBack={closeArchive}
           />
-        ) : engaged ? (
-          <LeagueTable
-            season={season}
-            selectedClubId={selectedClubId}
-            onSelectClub={selectClub}
+        ) : inReel ? (
+          <SurvivorReel
+            resumeId={reelHeld ? reelClubId : null}
+            onOpen={openSpace}
+            onBack={closeReel}
           />
+        ) : engaged ? (
+          <LeagueTable season={season} onOpenReel={openReel} />
         ) : (
           <Intro />
         )}
       </main>
-      {!inArchive && (
+      {!bare && (
         <Timeline
           year={year}
           engaged={engaged}
