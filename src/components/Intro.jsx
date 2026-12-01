@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef } from "react"
+
 const LINES = [
   "Through Premier League data from 1992 to 2026",
   "Discover the stories of underdogs, relegated clubs,",
@@ -21,21 +23,57 @@ const SLOGANS = [
   { club: "Stoke", line: "Delilah", bg: "#3a1a0c", color: "#cdcdcd" },
 ]
 
+const LOOP = 4
+
 export default function Intro() {
+  const rootRef = useRef(null)
+
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return undefined
+    const tracks = [...root.querySelectorAll(".slogan-track")]
+    function pace() {
+      tracks.forEach((track) => {
+        const distance = track.scrollWidth / 2
+        track.style.animationDuration = `${Math.max(14, distance / 120)}s`
+      })
+    }
+    pace()
+    const observer = new ResizeObserver(pace)
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div className="intro">
+    <div className="intro" ref={rootRef}>
+      <h1 className="intro-title">ITS FOOTBALL NOT SOCCER!</h1>
       <div className="slogans">
-        {SLOGANS.map((slogan) => (
-          <p
-            key={slogan.club}
-            className="slogan"
-            style={{ background: slogan.bg, color: slogan.color }}
-          >
-            <span>
-              {slogan.line} — {slogan.club}
-            </span>
-          </p>
-        ))}
+        {SLOGANS.map((slogan, index) => {
+          const text = `${slogan.line} — ${slogan.club}`
+          const copies = Array.from({ length: LOOP }, (_, copy) => copy)
+          return (
+            <p
+              key={slogan.club}
+              className="slogan"
+              style={{ background: slogan.bg, color: slogan.color }}
+            >
+              <span className="sr-only">{text}</span>
+              <span
+                className="slogan-track"
+                aria-hidden="true"
+                style={{ animationDelay: `${-index * 4.5}s` }}
+              >
+                {[0, 1].map((run) => (
+                  <span className="slogan-run" key={run}>
+                    {copies.map((copy) => (
+                      <span key={copy}>{text}</span>
+                    ))}
+                  </span>
+                ))}
+              </span>
+            </p>
+          )
+        })}
       </div>
       <div className="intro-copy">
         {LINES.map((line) => (

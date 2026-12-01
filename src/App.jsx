@@ -101,15 +101,11 @@ export default function App() {
       data-theme={engaged ? theme : "intro"}
       data-season={engaged ? season.id : "intro"}
     >
-      {!bare && (
+      {engaged && !bare && (
         <header className="top">
-          {engaged ? (
-            <button type="button" className="title title-button" onClick={returnToIntro}>
-              ITS FOOTBALL NOT SOCCER!
-            </button>
-          ) : (
-            <h1 className="title">ITS FOOTBALL NOT SOCCER!</h1>
-          )}
+          <button type="button" className="title title-button" onClick={returnToIntro}>
+            ITS FOOTBALL NOT SOCCER!
+          </button>
         </header>
       )}
       <main className={bare ? "stage stage-archive" : "stage"} key={view}>
