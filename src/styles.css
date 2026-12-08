@@ -1766,6 +1766,7 @@ a {
   position: absolute;
   inset: 0;
   z-index: 3;
+  display: block;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1802,16 +1803,11 @@ a {
   color: #111111;
 }
 
-.zine-scroll {
-  width: 100%;
-  height: auto;
-}
-
 .zine-sticky {
   position: sticky;
   top: 0;
   width: 100%;
-  height: 100vh;
+  height: var(--zine-port, 100vh);
 }
 
 .zine-spacer {
@@ -1895,6 +1891,7 @@ a {
   height: 100%;
   perspective: 1600px;
   overflow: hidden;
+  contain: paint;
 }
 
 .zine-book {
@@ -1911,7 +1908,6 @@ a {
   cursor: grab;
   user-select: none;
   touch-action: pan-y;
-  will-change: transform;
 }
 
 .zine-book.is-dragging {

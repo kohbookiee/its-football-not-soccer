@@ -189,6 +189,8 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
     let alive = true
 
     function measure() {
+      const port = scroller.clientHeight || 1
+      scroller.style.setProperty("--zine-port", `${port}px`)
       fitName(scroller)
       const name = stage.querySelector(".zine-name")
       const story = stage.querySelector(".zine-story")
@@ -204,7 +206,9 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
 
     function progress() {
       const max = scroller.scrollHeight - scroller.clientHeight
-      return max > 0 ? scroller.scrollTop / max : 0
+      if (max <= 1) return 0
+      if (scroller.scrollTop >= max - 2) return 1
+      return scroller.scrollTop / max
     }
 
     function render() {
@@ -221,7 +225,7 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       scroller.style.setProperty("--story", next.story.toFixed(3))
       const pages = facesRef.current
       const count = pages.length
-      const scaled = segment(shown, 0.3, 0.98) * Math.max(count - 1, 0)
+      const scaled = segment(shown, 0.24, 0.84) * Math.max(count - 1, 0)
       const index = Math.min(Math.max(count - 1, 0), Math.floor(scaled))
       showFace(front, pages[index], clubId)
       showFace(incoming, pages[Math.min(count - 1, index + 1)], clubId)
@@ -391,47 +395,45 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
           REEL
         </button>
       </nav>
-      <div className="zine-scroll">
-        <div className="zine-sticky">
-          <div className="zine-stage">
-            <h1 className="zine-name" data-text={poster.name}>
-              {poster.name}
-            </h1>
-            <div className="zine-book" ref={bookRef}>
-              <div className="zine-binding">
+      <div className="zine-sticky">
+        <div className="zine-stage">
+          <h1 className="zine-name" data-text={poster.name}>
+            {poster.name}
+          </h1>
+          <div className="zine-book" ref={bookRef}>
+            <div className="zine-binding">
+              <img
+                className="zine-front"
+                draggable={false}
+                decoding="async"
+                data-file={cover[0]}
+                src={srcFor(clubId, cover[0])}
+                alt={cover[1]}
+                onLoad={(event) => {
+                  const image = event.currentTarget
+                  if (!image.naturalWidth || !bookRef.current) return
+                  bookRef.current.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`
+                  window.dispatchEvent(new Event("resize"))
+                }}
+              />
+              {faces[1] ? (
                 <img
-                  className="zine-front"
+                  className="zine-front zine-front-next"
                   draggable={false}
                   decoding="async"
-                  data-file={cover[0]}
-                  src={srcFor(clubId, cover[0])}
-                  alt={cover[1]}
-                  onLoad={(event) => {
-                    const image = event.currentTarget
-                    if (!image.naturalWidth || !bookRef.current) return
-                    bookRef.current.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`
-                    window.dispatchEvent(new Event("resize"))
-                  }}
+                  data-file={faces[1][0]}
+                  src={srcFor(clubId, faces[1][0])}
+                  alt=""
                 />
-                {faces[1] ? (
-                  <img
-                    className="zine-front zine-front-next"
-                    draggable={false}
-                    decoding="async"
-                    data-file={faces[1][0]}
-                    src={srcFor(clubId, faces[1][0])}
-                    alt=""
-                  />
-                ) : null}
-                <div className="zine-spine" />
-                <div className="zine-edge" />
-              </div>
+              ) : null}
+              <div className="zine-spine" />
+              <div className="zine-edge" />
             </div>
-            <p className="zine-story">{zine.story}</p>
           </div>
+          <p className="zine-story">{zine.story}</p>
         </div>
-        <div className="zine-spacer" />
       </div>
+      <div className="zine-spacer" />
     </div>
   )
 }
