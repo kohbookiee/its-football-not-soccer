@@ -32,7 +32,7 @@ export default function SoundToggle() {
       onClick={() => audio.setEnabled(!on)}
     >
       <Speaker off={!on} />
-      {on ? "Sound on" : "Sound off"}
+      <span className="sound-label">{on ? "Sound on" : "Sound off"}</span>
     </button>
   )
 }
