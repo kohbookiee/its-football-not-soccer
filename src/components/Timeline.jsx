@@ -1,5 +1,6 @@
 import { useRef } from "react"
-import Football from "./Football"
+import { audio } from "../audio/manager"
+import kicker from "../assets/kicker.gif"
 import { TICKS, YEAR_END, YEAR_START, seasonForYear } from "../data/seasons"
 
 export default function Timeline({ year, engaged, onYear, onStep, onHome }) {
@@ -19,26 +20,38 @@ export default function Timeline({ year, engaged, onYear, onStep, onHome }) {
     event.preventDefault()
     event.currentTarget.focus({ preventScroll: true })
     event.currentTarget.setPointerCapture(event.pointerId)
-    onYear(yearFromPointer(event))
+    const next = yearFromPointer(event)
+    audio.beginScrub(seasonForYear(next).id)
+    onYear(next)
   }
 
   function onPointerMove(event) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
-    onYear(yearFromPointer(event))
+    const next = yearFromPointer(event)
+    audio.scrubTick(seasonForYear(next).id)
+    onYear(next)
+  }
+
+  function onPointerUp() {
+    audio.endScrub()
   }
 
   function onKeyDown(event) {
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault()
+      if (engaged) audio.confirmSeason()
       onStep(1)
     } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault()
+      const leaving = engaged && season.startYear <= YEAR_START
+      if (!leaving) audio.confirmSeason()
       onStep(-1)
     } else if (event.key === "Home") {
       event.preventDefault()
       onHome()
     } else if (event.key === "End") {
       event.preventDefault()
+      if (engaged && season.startYear < YEAR_END - 1) audio.confirmSeason()
       onYear(YEAR_END)
     }
   }
@@ -58,11 +71,13 @@ export default function Timeline({ year, engaged, onYear, onStep, onHome }) {
         aria-valuetext={engaged ? `${season.label} final table` : "Introduction"}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
       >
         <div className="timeline-line" />
         <div className="timeline-ball" style={{ left: `${ratio * 100}%` }}>
-          <Football />
+          <img className="timeline-kicker" src={kicker} alt="" />
         </div>
         {TICKS.map((tick) => (
           <span

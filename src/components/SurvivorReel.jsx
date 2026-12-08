@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { survivors } from "../data/survivors"
+import { audio } from "../audio/manager"
+import { FANZINE_IDS, fanzineFor } from "../data/fanzines"
 
-const COPIES = 8
-const SPIN_MS = 3600
+const COPIES = 10
+const SPIN_MS = 3200
 
 function placeOf(index, rowH, viewH) {
   return viewH / 2 - (index + 0.5) * rowH
@@ -16,19 +17,39 @@ function rowPitch(root) {
   return rows[0]?.getBoundingClientRect().height || 96
 }
 
-export default function SurvivorReel({ resumeId, onOpen, onBack }) {
-  const field = survivors
+function applyScale(root) {
+  const pick = root.querySelector(".reel-pick")
+  if (!pick) return
+  const longest = field.reduce((best, club) => {
+    const span = `${club.reel}#${club.place}`.length
+    const bestSpan = `${best.reel}#${best.place}`.length
+    return span > bestSpan ? club : best
+  })
+  const probe = pick.cloneNode(true)
+  probe.style.cssText = "position:absolute;visibility:hidden;display:inline-flex;left:auto;right:auto;top:0;width:max-content;height:auto;font-size:100px;transform:none;"
+  const spans = probe.querySelectorAll("span")
+  spans[0].textContent = longest.reel
+  spans[1].textContent = `#${longest.place}`
+  root.appendChild(probe)
+  const width = probe.getBoundingClientRect().width
+  probe.remove()
+  const font = width > 0 ? (100 * root.clientWidth * 0.96) / width : 140
+  root.style.setProperty("--reel-pick", `${font}px`)
+  root.style.setProperty("--reel-row", `${font * 1.08}px`)
+}
+
+const field = FANZINE_IDS.map((id) => fanzineFor(id))
+
+export default function SurvivorReel({ landId, onOpen }) {
   const count = field.length
   const rootRef = useRef(null)
   const hotRef = useRef(0)
   const onOpenRef = useRef(onOpen)
-  const onBackRef = useRef(onBack)
   const [offset, setOffset] = useState(0)
   const [hot, setHot] = useState(0)
   const [settled, setSettled] = useState(false)
   const settledRef = useRef(false)
   onOpenRef.current = onOpen
-  onBackRef.current = onBack
 
   const rows = []
   for (let copy = 0; copy < COPIES; copy += 1) {
@@ -40,22 +61,22 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
   useLayoutEffect(() => {
     const root = rootRef.current
     if (!root || count === 0) return undefined
+    applyScale(root)
     const rowH = rowPitch(root)
     const viewH = root.clientHeight
-    const chosen = resumeId
-      ? Math.max(0, field.findIndex((club) => club.id === resumeId))
-      : Math.floor(Math.random() * count)
-    const endIndex = 4 * count + chosen
+    const chosen = Math.max(0, field.findIndex((club) => club.id === landId))
+    const endIndex = 6 * count + chosen
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    const startIndex = reduce || resumeId ? endIndex : endIndex - 3 * count
+    const startIndex = reduce ? endIndex : endIndex - 4 * count
     let frame = 0
 
-    if (reduce || resumeId) {
+    if (reduce) {
       hotRef.current = endIndex
       setOffset(placeOf(endIndex, rowH, viewH))
       setHot(endIndex)
       setSettled(true)
       settledRef.current = true
+      audio.play("select", { gain: 0.16, throttle: 800, key: "reel-lock" })
     } else {
       const from = placeOf(startIndex, rowH, viewH)
       const to = placeOf(endIndex, rowH, viewH)
@@ -70,6 +91,9 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
         const eased = 1 - (1 - t) ** 3
         const y = from + (to - from) * eased
         const next = Math.round((viewH / 2 - y) / rowH - 0.5)
+        if (next !== hotRef.current) {
+          audio.play("scoreboardBeep", { gain: 0.08, throttle: 300, key: "reel" })
+        }
         hotRef.current = next
         setOffset(y)
         setHot(next)
@@ -80,26 +104,30 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
           setHot(endIndex)
           setSettled(true)
           settledRef.current = true
+          audio.play("select", { gain: 0.16, throttle: 800, key: "reel-lock" })
         }
       }
       frame = requestAnimationFrame(tick)
     }
 
     function onKey(event) {
-      if (event.key === "Escape") onBackRef.current()
-      if (event.key === "Enter" && settledRef.current) onOpenRef.current(field[chosen].id)
+      if (event.key === "Enter" && settledRef.current) {
+        audio.play("transition", { gain: 0.15, key: "open-space" })
+        onOpenRef.current(field[chosen].id)
+      }
     }
     window.addEventListener("keydown", onKey)
     return () => {
       cancelAnimationFrame(frame)
       window.removeEventListener("keydown", onKey)
     }
-  }, [count, field, resumeId])
+  }, [count, landId])
 
   useEffect(() => {
     const root = rootRef.current
     if (!root) return undefined
     const observer = new ResizeObserver(() => {
+      applyScale(root)
       if (!settledRef.current) return
       const rowH = rowPitch(root)
       const viewH = root.clientHeight
@@ -111,30 +139,8 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
 
   const club = rows[hot]
 
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    const el = root?.querySelector(".reel-pick")
-    if (!root || !el) return
-    const row = root.querySelector(".reel-row")
-    const rowH = row?.getBoundingClientRect().height || 96
-    const grayCap = rowH * 0.92 * 0.7
-    const clear = Math.max(64, 2 * (rowH - grayCap / 2) - 28)
-    const base = Math.min(root.clientWidth, root.clientHeight) * 0.22
-    el.style.fontSize = `${base}px`
-    const spans = [...el.querySelectorAll("span")]
-    const width = spans.reduce((sum, node) => sum + node.getBoundingClientRect().width, 0) + base * 0.28
-    const max = root.clientWidth * 0.9
-    const fitted = width > max ? (base * max) / width : base
-    const size = Math.min(fitted, clear / 0.86)
-    root.style.setProperty("--reel-pick", `${size}px`)
-    el.style.fontSize = ""
-  }, [club])
-
   return (
-    <section className="reel" ref={rootRef} aria-label="Clubs that stayed up">
-      <button type="button" className="reel-back" onClick={onBack}>
-        TABLE
-      </button>
+    <section className="reel" ref={rootRef} aria-label="Fanzine clubs">
       <div className="reel-strip" style={{ transform: `translateY(${offset}px)` }}>
         {rows.map((row, index) => {
           const active = index === hot
@@ -146,10 +152,13 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
               tabIndex={settled && active ? 0 : -1}
               aria-current={active ? "true" : undefined}
               onClick={() => {
-                if (settled && active) onOpen(row.id)
+                if (settled && active) {
+                  audio.play("transition", { gain: 0.15, key: "open-space" })
+                  onOpen(row.id)
+                }
               }}
             >
-              <span>{row.name}</span>
+              <span>{row.reel}</span>
             </button>
           )
         })}
@@ -162,14 +171,16 @@ export default function SurvivorReel({ resumeId, onOpen, onBack }) {
           tabIndex={-1}
           aria-hidden="true"
           onClick={() => {
-            if (settled) onOpen(club.id)
+            if (settled) {
+              audio.play("transition", { gain: 0.15, key: "open-space" })
+              onOpen(club.id)
+            }
           }}
         >
-          <span>{club.name}</span>
+          <span>{club.reel}</span>
           <span>#{club.place}</span>
         </button>
       ) : null}
-      <p className="reel-hint">{settled && club ? "OPEN THE SPACE" : "STAYING UP"}</p>
     </section>
   )
 }

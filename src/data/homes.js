@@ -49,7 +49,7 @@ const HOMES = {
   southampton: "Southampton",
   portsmouth: "Portsmouth",
   bournemouth: "Bournemouth",
-  brighton: "Brighton",
+  brighton: "Brighton & Hove",
   swansea: "Swansea",
   cardiff: "Cardiff",
 }

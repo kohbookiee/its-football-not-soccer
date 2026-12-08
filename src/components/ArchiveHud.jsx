@@ -7,11 +7,6 @@ function ordinal(value) {
   return `${value}${suffix}`
 }
 
-function signed(value) {
-  if (value > 0) return `+${value}`
-  return String(value)
-}
-
 function Sparkline({ history }) {
   if (history.length < 2) return null
   const maxPos = Math.max(...history.map((item) => item.pos), 20)
@@ -80,14 +75,14 @@ export default function ArchiveHud({
   club,
   archive,
   image,
-  index,
+  word,
+  quiet,
   history,
   seasonRow,
   seasonLabel,
   onBack,
   onEnlarge,
 }) {
-  const images = archive?.images ?? []
   const video = archive?.video ?? null
   const home = homeFor(club?.id)
 
@@ -97,12 +92,19 @@ export default function ArchiveHud({
         <button type="button" className="archive-back" onClick={onBack}>
           REEL
         </button>
-        {archive?.chant ? <p className="archive-chant">{archive.chant}</p> : <span />}
+        {word ? (
+          <p className="archive-chant">
+            <span className="archive-kind">{word.label}</span>
+            <span>{word.text}</span>
+          </p>
+        ) : (
+          <span />
+        )}
         <p className="archive-club">{club?.name}</p>
       </div>
 
       <div className="archive-stage">
-        {image ? (
+        {quiet ? null : image ? (
           <aside className="archive-note">
             <p>{image.captureYear ?? "Year unconfirmed"}</p>
             <p className="archive-note-copy">
@@ -129,25 +131,18 @@ export default function ArchiveHud({
         </div>
         <div className="archive-stat archive-home">
           <strong>{home ?? "—"}</strong>
-          <span>HOME</span>
         </div>
         <Sparkline history={history} />
         <div className="archive-stat">
           <strong>{seasonRow ? seasonRow.pts : "—"}</strong>
           <span>POINTS</span>
         </div>
-        <p className="archive-record">
-          {seasonRow
-            ? `${seasonRow.w} W   ${seasonRow.d} D   ${seasonRow.l} L   ${signed(seasonRow.gd)} GD`
-            : "No table row this season"}
-        </p>
-        <span className="archive-count">{images.length > 0 ? `${index + 1} / ${images.length}` : "—"}</span>
       </footer>
     </div>
   )
 }
 
-export function ArchiveEnlarge({ image, onClose }) {
+export function ArchiveEnlarge({ club, image, onClose }) {
   return (
     <div className="archive-enlarge" role="dialog" aria-modal="true" aria-label={image.title}>
       <button type="button" className="archive-enlarge-backdrop" aria-label="Close photograph" onClick={onClose} />
@@ -160,8 +155,16 @@ export function ArchiveEnlarge({ image, onClose }) {
       >
         <img src={image.src} alt={image.title} />
         <figcaption>
+          <span className="archive-enlarge-club">{club?.name}</span>
+          <span>{image.title}</span>
           <span>{image.captureYear ?? "Year unconfirmed"}</span>
-          <SourceBits image={image} />
+          {image.pageUrl ? (
+            <a href={image.pageUrl} target="_blank" rel="noreferrer noopener">
+              {sourceLabel(image.pageUrl)}
+            </a>
+          ) : (
+            <span>Added for this archive</span>
+          )}
         </figcaption>
       </figure>
     </div>

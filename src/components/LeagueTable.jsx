@@ -12,20 +12,16 @@ function formatGd(value) {
   return String(value)
 }
 
-export default function LeagueTable({ season, onOpenReel }) {
+export default function LeagueTable({ season }) {
   const rows = season.table
 
   return (
     <div className="table-view">
-      <p className="table-date">{season.finalDateLabel || season.label}</p>
-      <p className="table-kicker">
+      <p className="table-date">
         <a href={season.sourceUrl} target="_blank" rel="noreferrer noopener">
-          {season.complete ? "FINAL TABLE" : "LATEST TABLE"} · {season.label}
+          {season.finalDateLabel || season.label}
         </a>
       </p>
-      <button type="button" className="table-stay" onClick={onOpenReel}>
-        WHO STAYED UP
-      </button>
       {rows ? (
         <div className="table-scroll" key={season.id}>
           <div className="board-head" aria-hidden="true">
