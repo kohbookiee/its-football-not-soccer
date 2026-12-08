@@ -58,14 +58,28 @@ function pose(progress, reduced) {
   const settle = smooth(segment(progress, 0.45, 0.88))
   const tilt = reduced ? 0.15 : 1
   return {
-    scale: lerp(1, 0.76, form),
+    form,
+    open: window.innerWidth > 760 ? 1.3 : 1.08,
     rx: lerp(0, 6, form) * tilt,
     ry: (lerp(0, -38, form) + lerp(0, 8, settle)) * tilt,
-    x: lerp(0, 0, form),
-    y: lerp(0, -170, form),
+    x: 0,
     thick: form,
     story: smooth(segment(progress, 0.22, 0.7)),
   }
+}
+
+function seat(stage, next) {
+  const name = stage.querySelector(".zine-name")
+  const story = stage.querySelector(".zine-story")
+  const height = stage.clientHeight || 1
+  const titleBottom = name ? name.offsetTop + name.offsetHeight : 0
+  const storyTop = story ? story.offsetTop : height
+  const gap = 28
+  const room = Math.max(240, storyTop - titleBottom - gap * 2)
+  const endScale = Math.min(next.open, (room * 0.86) / height)
+  const scale = lerp(next.open, endScale, next.form)
+  const endY = titleBottom + gap - (height * (1 - endScale)) / 2
+  return { scale, y: lerp(0, endY, next.form) }
 }
 
 export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
@@ -92,7 +106,8 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       const max = scroller.scrollHeight - scroller.clientHeight
       const progress = max > 0 ? scroller.scrollTop / max : 0
       const next = pose(progress, reduced)
-      book.style.transform = `translate(-50%, 0) translate3d(${next.x}px, ${next.y}px, 0) rotateX(${next.rx}deg) rotateY(${next.ry}deg) scale(${next.scale})`
+      const placed = seat(book.parentElement, next)
+      book.style.transform = `translate(-50%, 0) translate3d(${next.x}px, ${placed.y}px, 0) rotateX(${next.rx}deg) rotateY(${next.ry}deg) scale(${placed.scale})`
       scroller.style.setProperty("--thick", next.thick.toFixed(3))
       scroller.style.setProperty("--story", next.story.toFixed(3))
       const pages = facesRef.current
@@ -125,7 +140,7 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       window.removeEventListener("resize", onScroll)
       if (frame) cancelAnimationFrame(frame)
     }
-  }, [clubId, poster?.name, faces.length, cover?.[0]])
+  }, [clubId, poster?.name, faces.length, cover?.[0], poster?.bg])
 
   useEffect(() => {
     function onKey(event) {

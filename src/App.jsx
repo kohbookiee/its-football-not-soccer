@@ -195,7 +195,13 @@ export default function App() {
         </nav>
       )}
       {gate && (
-        <div className="gate" style={{ background: gate.ground, color: gate.ink }}>
+        <div
+          className="gate"
+          style={{
+            background: gate.id === "crystal-palace" ? gate.poster.bg : gate.ground,
+            color: gate.ink,
+          }}
+        >
           <p
             className="gate-name"
             style={{
