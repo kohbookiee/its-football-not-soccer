@@ -136,17 +136,14 @@ function contain(stage, book, placed, held, next) {
   return { x: next.x, y, pivot, scale }
 }
 
-function seat(stage, next) {
-  const name = stage.querySelector(".zine-name")
-  const story = stage.querySelector(".zine-story")
-  const book = stage.querySelector(".zine-book")
-  const height = stage.clientHeight || 1
-  const width = stage.clientWidth || 1
-  const layoutWidth = book?.offsetWidth || 0
+function seat(metrics, next) {
+  const height = metrics.height || 1
+  const width = metrics.width || 1
+  const layoutWidth = metrics.layoutWidth || 0
   const wide = width > 760
   const open = wide && layoutWidth > 0 ? width / layoutWidth : next.open
-  const titleBottom = name ? name.offsetTop + name.offsetHeight : 0
-  const storyTop = story ? story.offsetTop : height
+  const titleBottom = metrics.titleBottom || 0
+  const storyTop = metrics.storyTop || height
   const gap = 28
   const room = Math.max(240, storyTop - titleBottom - gap * 2)
   const endScale = Math.min(open, (room * 0.86) / height)
@@ -175,30 +172,57 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
     if (!scroller || !book) return undefined
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     const drag = dragRef.current
-    let frame = 0
+    const stage = book.parentElement
+    const front = book.querySelector(".zine-front:not(.zine-front-next)")
+    const incoming = book.querySelector(".zine-front-next")
+    const warm = facesRef.current.map((page) => {
+      const img = new Image()
+      img.decoding = "async"
+      img.src = srcFor(clubId, page[0])
+      return img
+    })
+    let metrics = { height: 1, width: 1, layoutWidth: 0, titleBottom: 0, storyTop: 1 }
+    let shown = 0
+    let loop = 0
+    let liveUntil = 0
     let told = false
     let alive = true
 
-    function apply() {
-      frame = 0
+    function measure() {
       fitName(scroller)
+      const name = stage.querySelector(".zine-name")
+      const story = stage.querySelector(".zine-story")
+      const height = stage.clientHeight || 1
+      metrics = {
+        height,
+        width: stage.clientWidth || 1,
+        layoutWidth: book.offsetWidth || 0,
+        titleBottom: name ? name.offsetTop + name.offsetHeight : 0,
+        storyTop: story ? story.offsetTop : height,
+      }
+    }
+
+    function progress() {
       const max = scroller.scrollHeight - scroller.clientHeight
-      const progress = max > 0 ? scroller.scrollTop / max : 0
-      const next = pose(progress, reduced)
-      const stage = book.parentElement
-      const placed = seat(stage, next)
+      return max > 0 ? scroller.scrollTop / max : 0
+    }
+
+    function render() {
+      const next = pose(shown, reduced)
+      const placed = seat(metrics, next)
       const held = dragRef.current
       const turned = contain(stage, book, placed, held, next)
-      book.style.transformOrigin = placed.origin
-      book.style.transform = bookTransform(turned.x, turned.y, turned.pivot, held.rx, held.ry, held.rz, next.rx, next.ry, turned.scale)
+      const transform = bookTransform(turned.x, turned.y, turned.pivot, held.rx, held.ry, held.rz, next.rx, next.ry, turned.scale)
+      if (book.style.transform !== transform) {
+        book.style.transformOrigin = placed.origin
+        book.style.transform = transform
+      }
       scroller.style.setProperty("--thick", next.thick.toFixed(3))
       scroller.style.setProperty("--story", next.story.toFixed(3))
       const pages = facesRef.current
       const count = pages.length
-      const scaled = segment(progress, 0.3, 0.98) * Math.max(count - 1, 0)
+      const scaled = segment(shown, 0.3, 0.98) * Math.max(count - 1, 0)
       const index = Math.min(Math.max(count - 1, 0), Math.floor(scaled))
-      const front = book.querySelector(".zine-front:not(.zine-front-next)")
-      const incoming = book.querySelector(".zine-front-next")
       showFace(front, pages[index], clubId)
       showFace(incoming, pages[Math.min(count - 1, index + 1)], clubId)
       if (incoming) incoming.style.opacity = String(count > 1 && index < count - 1 ? scaled - index : 0)
@@ -210,9 +234,24 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       }
     }
 
+    function tick() {
+      const target = progress()
+      const gap = target - shown
+      if (drag.active || reduced || Math.abs(gap) < 0.0004) shown = target
+      else shown += gap * 0.5
+      render()
+      const follow = drag.active || drag.spring || performance.now() < liveUntil || Math.abs(target - shown) >= 0.0004
+      if (alive && follow) loop = requestAnimationFrame(tick)
+      else loop = 0
+    }
+
+    function wake() {
+      if (!loop) loop = requestAnimationFrame(tick)
+    }
+
     function onScroll() {
-      if (frame) return
-      frame = requestAnimationFrame(apply)
+      liveUntil = performance.now() + 220
+      wake()
     }
 
     function settle() {
@@ -227,11 +266,10 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
         drag.ry = 0
         drag.rz = 0
         drag.spring = 0
-        apply()
-        return
+      } else {
+        drag.spring = requestAnimationFrame(settle)
       }
-      apply()
-      drag.spring = requestAnimationFrame(settle)
+      wake()
     }
 
     function onPointerDown(event) {
@@ -263,7 +301,7 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       drag.ry = Math.min(yaw, Math.max(-yaw, drag.ry + dx * 0.16))
       drag.rx = Math.min(pitch, Math.max(-pitch, drag.rx - dy * 0.14))
       drag.rz = Math.min(roll, Math.max(-roll, drag.rz + dx * 0.045 - dy * 0.03))
-      onScroll()
+      wake()
     }
 
     function onPointerUp(event) {
@@ -275,9 +313,19 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
       drag.spring = requestAnimationFrame(settle)
     }
 
-    apply()
+    function onResize() {
+      measure()
+      wake()
+    }
+
+    measure()
+    shown = progress()
+    render()
+    warm.forEach((img) => {
+      if (img.decode) img.decode().catch(() => {})
+    })
     scroller.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll)
+    window.addEventListener("resize", onResize)
     book.addEventListener("pointerdown", onPointerDown)
     book.addEventListener("pointermove", onPointerMove)
     book.addEventListener("pointerup", onPointerUp)
@@ -285,13 +333,13 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
     return () => {
       alive = false
       scroller.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
+      window.removeEventListener("resize", onResize)
       book.removeEventListener("pointerdown", onPointerDown)
       book.removeEventListener("pointermove", onPointerMove)
       book.removeEventListener("pointerup", onPointerUp)
       book.removeEventListener("pointercancel", onPointerUp)
       book.classList.remove("is-dragging")
-      if (frame) cancelAnimationFrame(frame)
+      if (loop) cancelAnimationFrame(loop)
       if (drag.spring) cancelAnimationFrame(drag.spring)
       drag.active = false
       drag.rx = 0
@@ -354,6 +402,7 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
                 <img
                   className="zine-front"
                   draggable={false}
+                  decoding="async"
                   data-file={cover[0]}
                   src={srcFor(clubId, cover[0])}
                   alt={cover[1]}
@@ -368,6 +417,7 @@ export default function Fanzine({ clubId, onAbout, onTable, onBack }) {
                   <img
                     className="zine-front zine-front-next"
                     draggable={false}
+                    decoding="async"
                     data-file={faces[1][0]}
                     src={srcFor(clubId, faces[1][0])}
                     alt=""

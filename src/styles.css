@@ -1911,6 +1911,7 @@ a {
   cursor: grab;
   user-select: none;
   touch-action: pan-y;
+  will-change: transform;
 }
 
 .zine-book.is-dragging {
