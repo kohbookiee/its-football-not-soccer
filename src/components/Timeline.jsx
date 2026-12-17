@@ -90,6 +90,7 @@ export default function Timeline({ year, engaged, onYear, onStep, onHome }) {
           </span>
         ))}
       </div>
+      <p className="site-credit">© 2026. Seoyoung Koh @takawakoh All rights reserved.</p>
     </footer>
   )
 }
